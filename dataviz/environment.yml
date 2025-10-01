@@ -1,0 +1,22 @@
+name: dataviz
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - jupyterlab
+  - requests
+  - beautifulsoup4
+  - numpy
+  - pandas
+  - matplotlib
+  - seaborn
+  - datashader
+  - colorcet
+  - colorspacious
+  - manim
+  - bokeh
+  - plotly
+  - holoviews
+  - scikit-learn
+  - noise

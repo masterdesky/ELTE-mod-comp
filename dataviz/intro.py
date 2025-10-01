@@ -6,6 +6,7 @@ import matplotlib.cm as cm
 import matplotlib.pyplot as plt
 
 from sklearn.datasets import make_blobs
+from sklearn.frozen import FrozenEstimator
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.calibration import CalibratedClassifierCV
 
@@ -15,34 +16,22 @@ from sklearn.calibration import CalibratedClassifierCV
 #    INTRODUCTION PLOTS
 #
 ##########################################################################
-def generate_random(S=1.0):
-    """
-    S : float, default: 1.0
-    Scale parameter
-    """
-    sign = np.random.choice([-1,1])
-    return np.random.random() * S * sign
+def generate_random(S=1.0, size=1):
+    return S * np.random.random(size) * np.random.choice([-1, 1], size=size)
 
 
-def plot_curve(ax):
+def plot_curve(ax, xmin=0, xmax=np.pi, nx=1000, m=1, b=1):
+    signal = np.sin(np.linspace(xmin, xmax, nx))
+    slope = m * np.linspace(xmin, xmax, nx) + b
+    noise = np.random.normal(loc=1.0, scale=1.8, size=nx)
 
-    signal = np.sin(np.linspace(0,8*np.pi,1000))
-    slope = -0.17 * np.linspace(0,8*np.pi,1000) + 3
-    noise = np.random.normal(loc=1.0, scale=1.8, size=1000)
-    
-    ax.plot(slope + signal + noise,
-            color='tab:red')
+    ax.plot(slope + signal + noise, color='tab:red')
     ax.set_ylim(-5,9)
-    ax.set_title('a) Some kind of signal\nprocessing homework',
-                 fontsize=18, y=-0.2)
+    ax.set_title('a) Some kind of signal processing homework', fontsize=18, y=-0.2)
     return ax
 
-def plot_scatter(ax):
-
-    # Generate sample data
-    n_samples = 4000
-    n_blobs = 4
-    #centers = [[generate_random(S=7) for i in range(2)] for i in range(n_blobs)]
+def plot_scatter(ax, n_samples=4000, n_clusters=4):
+    #centers = generate_random(S=8.0, size=(n_clusters, 2))
     centers = np.array((
         [5.1, -7.2],
         [-6.3, -2.2],
@@ -62,17 +51,16 @@ def plot_scatter(ax):
         cluster_data = y_true == k
         ax.scatter(X[cluster_data, 0], X[cluster_data, 1],
                    c=col, marker='.', s=10)
-    ax.set_xlim(-12,12)
-    ax.set_ylim(-12,12)
-    ax.set_title('b) Data that can be clustered',
-                 fontsize=18, y=-0.2)
+    ax.set_xlim(-12, 12)
+    ax.set_ylim(-12, 12)
+    ax.set_title('b) Data that can be clustered', fontsize=18, y=-0.2)
     return ax
 
 def complex_plot(ax):
-    """
+    '''
     Ripped from:
     https://scikit-learn.org/stable/auto_examples/calibration/plot_calibration_multiclass.html#sphx-glr-auto-examples-calibration-plot-calibration-multiclass-py
-    """
+    '''
     X, y = make_blobs(n_samples=2000, n_features=2, centers=3, random_state=42,
                   cluster_std=5.0)
     X_train, y_train = X[:600], y[:600]
@@ -83,7 +71,7 @@ def complex_plot(ax):
     
     clf = RandomForestClassifier(n_estimators=25)
     clf.fit(X_train, y_train)
-    cal_clf = CalibratedClassifierCV(clf, method="sigmoid", cv="prefit")
+    cal_clf = CalibratedClassifierCV(FrozenEstimator(clf), method='sigmoid')
     cal_clf.fit(X_valid, y_valid)
     
     colors = ["r", "g", "b"]
@@ -148,7 +136,7 @@ def complex_plot(ax):
     ax.set_ylim(-0.05, 1.05)
     _ = ax.legend(loc="best")
     
-    ax.set_title('c) Something complicated thing wow complicated yes',
+    ax.set_title('c) Something complicated wow very complicated yes',
                  fontsize=18, y=-0.2)
     return ax
 
@@ -157,11 +145,12 @@ def intro_figures():
     fig, axes = plt.subplots(nr, nc, figsize=(9*nc, 7*nr), facecolor='0.95')
     fig.subplots_adjust(wspace=0.2)
     axes = axes.flatten()
-    
-    functions = (plot_curve, plot_scatter, complex_plot)
-    for f, ax in zip(functions, axes):
+
+    for ax in axes:
         ax.set_aspect('auto')
-        f(ax)
+    plot_curve(axes[0], xmin=0, xmax=8*np.pi, nx=1000, m=-0.17, b=3)
+    plot_scatter(axes[1], n_samples=4000, n_clusters=4)
+    complex_plot(axes[2])
     
     plt.suptitle(
         'Fig. 1. Different types of data visualizations that you may ' +

@@ -35,7 +35,7 @@ def jd2g(jd):
     r, SS = np.modf(r*60)
 
     T = np.stack((Y, M, D, HH, MM, SS), axis=-1)
-    T = np.array(T, copy=False, dtype=np.int64)
+    T = np.asarray(T, dtype=np.int64)
 
     # Convert values to integers and then to `numpy.datetime64` arrays
     fmt = '{:04}-{:02}-{:02}T{:02}:{:02}:{:02}'

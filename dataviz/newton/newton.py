@@ -1,18 +1,21 @@
 import numpy as np
 import seaborn as sns
+from itertools import product
+from typing import Iterable, Tuple
+from .constants import CONSTANTS
 
 #######
 #
 #    NEWTON-RAPHSON METHOD IMPLEMENTATION
 #
-##########################################################################
+########################################################################
 
-def NR_step(P, x):
+def nr_step(P, x):
     return x - P.f(x)/P.fprime(x)
-def NR_iter(P, x, N):
+def nr_iter(P, x, N):
     Y = x.copy()
     for i in range(N):
-        Y = NR_step(P, Y)
+        Y = nr_step(P, Y)
     return Y
 
 
@@ -21,7 +24,7 @@ def NR_iter(P, x, N):
 #
 #    FUNCTIONS TO ANALYZE WITH THE NEWTON-RAPHSON METHOD
 #
-##########################################################################
+########################################################################
 
 # Demo function with real roots
 def demo_f(x):
@@ -41,7 +44,7 @@ def demo_fzprime(z):
 #
 #    NEWTON-RAPHSON INTRO
 #
-##########################################################################
+########################################################################
 
 def get_tangent_line(P, x):
     m = P.fprime(x)
@@ -54,7 +57,7 @@ def get_tangent_line(P, x):
 #
 #    NEWTON-FRACTAL INTRODUCTION
 #
-##########################################################################
+########################################################################
 
 def get_starting_grid(N, grid_lim_x, grid_lim_y):
     X = np.meshgrid(np.linspace(*grid_lim_x, N), np.linspace(*grid_lim_y, N))
@@ -67,32 +70,18 @@ def get_starting_grid(N, grid_lim_x, grid_lim_y):
 #
 #    NEWTON-FRACTAL COLORING
 #
-##########################################################################
+########################################################################
 
 def closest_roots(X, roots):
+    '''Get index of closest root for each point in X.'''
+    a = np.asarray(roots) - np.asarray(X)
+    return np.asarray([np.argmin(np.abs(i)) for i in a])
 
-    a = np.array([roots - x for x in X])
-    closest = np.array(
-        [np.argmin(np.abs(i)) for i in a]
-    )
-    return closest
-
-def get_cmap():
-    return sns.color_palette("ch:s=-.2,r=.6", as_cmap=True)
-    #return sns.color_palette("ch:start=-0.2,rot=-0.1", as_cmap=True)
-    #return cm.bone
-
-def get_NR_colors(P, X):
-
-    # Get roots of the polynomial
-    roots = P.roots()
-    # Find closest root to each grid points
-    closest = closest_roots(X, roots)
-
-    # Get colors according to closest root
-    cmap = get_cmap()
-    colors = cmap(closest_roots(X, roots)/(len(P.coeff_())-1))
-
+def get_nr_colors(P, X, cmap=None):
+    '''Get colors according to closest roots.'''
+    if cmap is None:
+        cmap = CONSTANTS.CMAP
+    colors = cmap(closest_roots(X, P.roots())/(P.coeff_().size-1))
     return colors
 
 
@@ -101,34 +90,59 @@ def get_NR_colors(P, X):
 #
 #    OTHER FUNCTIONS
 #
-##########################################################################
+########################################################################
 
-def NR_missing_grid_lim(P):
-
+def get_nr_grid_lims(P, padding=0.15):
+    '''Get grid limits for plotting the Newton-Raphson fractal.'''
     roots = P.roots()
-    lim = np.max((np.abs(roots.real), np.abs(roots.imag))) * 1.15
-
+    lim = np.max((np.abs(roots.real), np.abs(roots.imag))) * (1 + padding)
     return tuple((-lim, lim))
 
-def NR_fractal_get_frames(gl_s, gl_e, n=50):
+def get_nr_zoom_corners(grid_lims_s, grid_lims_e, n=50):
+    '''
+    Build corner coordinates for a zoom animation by linearly
+    interpolating between a START and END axis-aligned box.
 
-    v_s = np.array(list(product(*gl_s)))
-    v_e = np.array(list(product(*gl_e)))
+    This is used to generate the per-frame corners when zooming into a
+    grid. We take the four corners of `grid_lims_s` and `grid_lims_e`,
+    and linearly interpolate each corner in (x, y) over `n` frames.
 
-    v_coords = np.linspace(v_s, v_e, n)
+    Parameters
+    ----------
+    grid_lims_s : numpy.ndarray of shape (2, 2)
+        Start grid limits ((xmin, xmax), (ymin, ymax)).
+    grid_lims_e : numpy.ndarray of shape (2, 2)
+        End grid limits ((xmin, xmax), (ymin, ymax)).
+    n : int, default 50
+        Number of frames (samples) along the interpolation.
 
-    return v_coords
+    Returns
+    -------
+    c_coords : np.ndarray, shape (n, 4, 2)
+        For each frame i, the 4 box corners as (x, y) in the order:
+          0: (xmin, ymin)
+          1: (xmin, ymax)
+          2: (xmax, ymin)
+          3: (xmax, ymax)
+        Interpolated linearly from start to end.
+    '''
+    c_s = np.asarray(list(product(*grid_lims_s)))
+    c_e = np.asarray(list(product(*grid_lims_e)))
+    return np.linspace(c_s, c_e, n)
 
-def NR_fractal_get_grid_lims(v_coords):
-    # Shorten variable names
-    v1, v2 = v_coords[:,0], v_coords[:,3]
+def get_nr_box_limits(c_coords):
+    '''
+    Convert a set of box corner coordinates to axis limits for plotting.
+    
+    Parameters
+    ----------
+    c_coords : np.ndarray, shape (n, 4, 2)
+        Box corner coordinates for each frame.
 
-    grid_lims =\
-    tuple(
-        tuple(
-            ((xmin, xmax), (ymin, ymax))
-        )
-        for xmin, xmax, ymin, ymax in zip(v1[:,0], v2[:,0], v1[:,1], v2[:,1])
-    )
-
-    return grid_lims
+    Returns
+    -------
+    grid_lims : tuple
+        Box limits for plotting.
+    '''
+    c1, c2 = c_coords[:, 0], c_coords[:, 3]
+    return tuple(zip(zip(c1[:, 0], c2[:, 0]), zip(c1[:, 1], c2[:, 1])))
